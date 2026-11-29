@@ -1723,6 +1723,7 @@ MonoBehaviour:
   jumpedGainedOverTime: 0.7
   maxGravity: -4
   initialJumpVelocity: 0
+  maxCoyoteTime: 2
 --- !u!4 &1433354315
 Transform:
   m_ObjectHideFlags: 0

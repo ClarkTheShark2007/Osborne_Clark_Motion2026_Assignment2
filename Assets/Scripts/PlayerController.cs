@@ -1,3 +1,4 @@
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -25,7 +26,8 @@ public class PlayerController : MonoBehaviour
     public float maxGravity; 
     public float initialJumpVelocity;
     bool wasJumpTriggered;
-
+    public float maxCoyoteTime;
+    float coyoteT;
 
 
     public enum FacingDirection
@@ -48,13 +50,25 @@ public class PlayerController : MonoBehaviour
     void FixedUpdate()
     {
         MovementUpdate(playerInput);
+    }
 
+    void Update()
+    {
+        if(IsGrounded() && !wasJumpTriggered)
+        {
+            coyoteT = 0f;
+        } 
+        else
+        {
+            coyoteT += Time.deltaTime;
+        }
     }
 
     private void MovementUpdate(Vector2 playerInput)
     {
         velocity.y = playerRb.linearVelocity.y;
-        //acceleration
+
+        //Acceleration
         velocity.x += playerInput.normalized.x * timeToReachMaxAcceleration * Time.deltaTime;
 
 
@@ -71,14 +85,16 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        //apply gravity
+        //Apply gravity that is calcuted over time
         if (!IsGrounded())
         {
             velocity.y += gravity * Time.deltaTime;
         }
 
+        //Terminal Velocity, editable in inspector
         velocity.y = Mathf.Clamp(velocity.y, maxGravity, initialJumpVelocity);
 
+        //If player provides input for a jump, give them the intial jump velocity 
         if (wasJumpTriggered)
         {
             velocity.y = initialJumpVelocity;
@@ -106,6 +122,7 @@ public class PlayerController : MonoBehaviour
     {
         //To see if the player can jump or not, also determines animation. Shoots a raycast detecting for any layer considered ground
         return Physics2D.Raycast(transform.position, Vector2.down, distanceFromGround, groundLayer);
+
     }
 
     private FacingDirection lastFacedDirection;
@@ -141,20 +158,11 @@ public class PlayerController : MonoBehaviour
     public void OnJump(InputAction.CallbackContext context)
     {
         //See InputAction Map for controls. Works with controllers 
-        if (context.performed && IsGrounded())
+        if (context.performed && coyoteT < maxCoyoteTime)
         {
-
-            //Apply gravity that is calcuted over time
-            //If player provides input for a jump, give them the intial jump velocity 
-
             Debug.Log("Jumping");
             wasJumpTriggered = true;
-
-            //playerRb.linearVelocity = new Vector2 (0f, initialJumpVelocity);
+            coyoteT = maxCoyoteTime;
         }
     }
-
-    //Put it in Update and the character is jsut floating,
-    //Gravity not working when removed
-    //Gravity works, number is just too low
 }
