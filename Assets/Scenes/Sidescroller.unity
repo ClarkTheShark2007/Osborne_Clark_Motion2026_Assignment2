@@ -1724,8 +1724,8 @@ MonoBehaviour:
   maxGravity: -4
   initialJumpVelocity: 0
   maxCoyoteTime: 2
-  dashForce: 11
-  maxDashTime: 0.2
+  dashForce: 15
+  maxDashTime: 0.1
   dashTime: 0
   bashCharge: 0
   maxBashTime: 5
