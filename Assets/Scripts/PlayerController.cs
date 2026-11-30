@@ -29,9 +29,16 @@ public class PlayerController : MonoBehaviour
     public float maxCoyoteTime;
     float coyoteT;
 
+    [Header("Dash")]
+    public float dashForce;
+    public float maxDashTime;
+    public float dashTime;
+    bool canDash;
+
     [Header("Bash")]
-    bool isChargingBash = false;
+    //bool isChargingBash = false;
     public float bashCharge;
+    bool isChargingBash = false;
     public float maxBashTime;
     bool isBashing;
     public float bashSpeed;
@@ -41,6 +48,15 @@ public class PlayerController : MonoBehaviour
     {
         left, right
     }
+
+    public enum MoveState
+    {
+        idle, move, walk, jump
+    }
+
+    private MoveState currentMoveState = MoveState.idle;
+
+    private bool isDashing;
 
     // Start is called before the first frame update
     void Start()
@@ -56,17 +72,6 @@ public class PlayerController : MonoBehaviour
     // Update is called once per frame
     void FixedUpdate()
     {
-        if (isBashing)
-        {
-            if (lastFacedDirection == FacingDirection.right)
-            {
-                velocity.x += 1 * timeToReachMaxAcceleration * Time.deltaTime; ;
-            }
-            else
-            {
-                velocity.x += -1 * timeToReachMaxAcceleration * Time.deltaTime; ;
-            }
-        }
         MovementUpdate(playerInput);
     }
 
@@ -75,48 +80,97 @@ public class PlayerController : MonoBehaviour
         if(IsGrounded() && !wasJumpTriggered)
         {
             coyoteT = 0f;
+            canDash = true;
         } 
         else
         {
             coyoteT += Time.deltaTime;
         }
 
-        if(isChargingBash)
-        {
-            bashCharge += Time.deltaTime;
-        }
-        else
-        {
-            bashCharge -= Time.deltaTime;
-        }
+        //if(isChargingBash)
+        //{
+        //    bashCharge += Time.deltaTime;
+        //}
+        //else
+        //{
+        //    bashCharge -= Time.deltaTime;
+        //}
 
-        bashCharge = Mathf.Clamp(bashCharge, -0f, maxBashTime);
+        //bashCharge = Mathf.Clamp(bashCharge, -0f, maxBashTime);
 
-        if(!isChargingBash && bashCharge > 0f)
-        {
-            isBashing = true;
-        } else
-        {
-            isBashing = false;
-        }
+        //if(!isChargingBash && bashCharge > 0f)
+        //{
+        //    isBashing = true;
+        //} else
+        //{
+        //    isBashing = false;
+        //}
+
+        //if(isBashing)
+        //{
+        //    if(lastFacedDirection == FacingDirection.right)
+        //    {
+        //        velocity.x += 1.5f * timeToReachMaxAcceleration * Time.deltaTime; ;
+        //    }
+        //    else
+        //    {
+        //        velocity.x += -1 * timeToReachMaxAcceleration * Time.deltaTime; ;
+        //    }
+        //}
+
+
     }
 
     private void MovementUpdate(Vector2 playerInput)
     {
         velocity.y = playerRb.linearVelocity.y;
 
+        if(!isDashing)
+        {
+            velocity = walkUpdate(playerInput, velocity);
+        }
+        else
+        {
+            if(lastFacedDirection == FacingDirection.left)
+            {
+                //playerRb.AddForce(new Vector2(-dashForce, 0f), ForceMode2D.Impulse);
+                //playerRb.linearVelocityX = -dashForce;
+                velocity.x = -dashForce;
+            }
+            else
+            {
+                //playerRb.linearVelocityX = -dashForce;
+                //playerRb.AddForce(new Vector2(dashForce, 0f), ForceMode2D.Impulse);
+                velocity.x = dashForce;
+            }
+
+            dashTime += Time.deltaTime;
+
+            if(dashTime >= maxDashTime)
+            {
+                dashTime = 0f;
+                isDashing = false;
+            }
+        }
+
+        //Move the player rigid body
+        playerRb.linearVelocity = velocity;
+    }
+
+    private Vector2 walkUpdate(Vector2 playerInput, Vector2 currentVelocity)
+    {
         //Acceleration
         velocity.x += playerInput.normalized.x * timeToReachMaxAcceleration * Time.deltaTime;
 
 
         //Max Speed Capp
-        if(!isBashing)
+        if (!isBashing)
         {
             velocity.x = Mathf.Clamp(velocity.x, -maxSpeed, maxSpeed);
         }
 
         //Decerlerate
-        if (playerInput == Vector2.zero)
+        if (playerInput == Vector2.zero && !isBashing)
         {
             velocity.x -= velocity.normalized.x * timeToReachStopMoving * Time.deltaTime;
             if (velocity.x < 0.1f && velocity.x > -0.1f)
@@ -141,8 +195,7 @@ public class PlayerController : MonoBehaviour
             wasJumpTriggered = false;
         }
 
-        //Move the player rigid body
-        playerRb.linearVelocity = velocity;
+        return velocity;
     }
 
 
@@ -193,11 +246,22 @@ public class PlayerController : MonoBehaviour
     public void OnJump(InputAction.CallbackContext context)
     {
         //See InputAction Map for controls. Works with controllers 
-        if (context.performed && coyoteT < maxCoyoteTime)
+        if (context.performed && coyoteT < maxCoyoteTime && !isDashing)
         {
             Debug.Log("Jumping");
             wasJumpTriggered = true;
             coyoteT = maxCoyoteTime;
+        }
+    }
+
+    public void OnDash(InputAction.CallbackContext context)
+    {
+        //See InputAction Map for controls. Works with controllers 
+        if (context.performed && canDash)
+        {
+            Debug.Log("Dashing is True!");
+            isDashing = true;
+            canDash = false;
         }
     }
 
@@ -208,12 +272,6 @@ public class PlayerController : MonoBehaviour
         {
             Debug.Log("Charging Bash");
             isChargingBash = true;
-        }
-
-        if(context.canceled)
-        {
-            Debug.Log("Not Bashing");
-            isChargingBash = false;
         }
     }
 }
