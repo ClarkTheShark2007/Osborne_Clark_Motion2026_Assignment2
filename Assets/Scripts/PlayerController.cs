@@ -1,6 +1,6 @@
 using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.InputSystem;
+using UnityEngine.InputSystem; 
 
 public class PlayerController : MonoBehaviour
 {
@@ -29,6 +29,13 @@ public class PlayerController : MonoBehaviour
     public float maxCoyoteTime;
     float coyoteT;
 
+    [Header("Bash")]
+    bool isChargingBash = false;
+    public float bashCharge;
+    public float maxBashTime;
+    bool isBashing;
+    public float bashSpeed;
+
 
     public enum FacingDirection
     {
@@ -49,6 +56,17 @@ public class PlayerController : MonoBehaviour
     // Update is called once per frame
     void FixedUpdate()
     {
+        if (isBashing)
+        {
+            if (lastFacedDirection == FacingDirection.right)
+            {
+                velocity.x += 1 * timeToReachMaxAcceleration * Time.deltaTime; ;
+            }
+            else
+            {
+                velocity.x += -1 * timeToReachMaxAcceleration * Time.deltaTime; ;
+            }
+        }
         MovementUpdate(playerInput);
     }
 
@@ -62,6 +80,25 @@ public class PlayerController : MonoBehaviour
         {
             coyoteT += Time.deltaTime;
         }
+
+        if(isChargingBash)
+        {
+            bashCharge += Time.deltaTime;
+        }
+        else
+        {
+            bashCharge -= Time.deltaTime;
+        }
+
+        bashCharge = Mathf.Clamp(bashCharge, -0f, maxBashTime);
+
+        if(!isChargingBash && bashCharge > 0f)
+        {
+            isBashing = true;
+        } else
+        {
+            isBashing = false;
+        }
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -73,9 +110,12 @@ public class PlayerController : MonoBehaviour
 
 
         //Max Speed Capp
-        velocity.x = Mathf.Clamp(velocity.x, -maxSpeed, maxSpeed);
+        if(!isBashing)
+        {
+            velocity.x = Mathf.Clamp(velocity.x, -maxSpeed, maxSpeed);
+        }
 
-
+        //Decerlerate
         if (playerInput == Vector2.zero)
         {
             velocity.x -= velocity.normalized.x * timeToReachStopMoving * Time.deltaTime;
@@ -109,18 +149,13 @@ public class PlayerController : MonoBehaviour
     public bool IsWalking()
     {
         //Animator bool to see if the player is Walking
-        if(playerInput == Vector2.zero)
-        {
-            return false;
-        }
-        else
-        {
-            return true;
-        }
+        return playerRb.linearVelocityX != 0;
     }
     public bool IsGrounded()
     {
         //To see if the player can jump or not, also determines animation. Shoots a raycast detecting for any layer considered ground
+        Debug.DrawLine(transform.position, transform.position + Vector3.down * distanceFromGround, Color.red);
+        //Order of parameters matters 
         return Physics2D.Raycast(transform.position, Vector2.down, distanceFromGround, groundLayer);
 
     }
@@ -128,11 +163,11 @@ public class PlayerController : MonoBehaviour
     private FacingDirection lastFacedDirection;
     public FacingDirection GetFacingDirection()
     {
-        if(playerInput.x >= 0.1)
+        if(velocity.x >= 0.1)
         {
             lastFacedDirection = FacingDirection.right;
         }
-        else if (playerInput.x <= -0.1)
+        else if (velocity.x <= -0.1)
         {
             lastFacedDirection = FacingDirection.left;
         }
@@ -144,7 +179,7 @@ public class PlayerController : MonoBehaviour
     public void OnMove(InputAction.CallbackContext context)
     {
         //See InputAction Map for controls. Works with controllers 
-        if(context.performed)
+        if(context.performed && !isChargingBash)
         {
             playerInput = context.ReadValue<Vector2>();
         }
@@ -163,6 +198,22 @@ public class PlayerController : MonoBehaviour
             Debug.Log("Jumping");
             wasJumpTriggered = true;
             coyoteT = maxCoyoteTime;
+        }
+    }
+
+    public void OnBash(InputAction.CallbackContext context)
+    {
+        //See InputAction Map for controls. Works with controllers 
+        if (context.performed)
+        {
+            Debug.Log("Charging Bash");
+            isChargingBash = true;
+        }
+
+        if(context.canceled)
+        {
+            Debug.Log("Not Bashing");
+            isChargingBash = false;
         }
     }
 }
