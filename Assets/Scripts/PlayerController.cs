@@ -37,11 +37,17 @@ public class PlayerController : MonoBehaviour
 
     [Header("Bash")]
     //bool isChargingBash = false;
-    public float bashCharge;
+    public float bashChargeTime;
+    public float bashChargingModifer;
+    public float bashGainTime;
+    public float bashLossTime;
     bool isChargingBash = false;
     public float maxBashTime;
     bool isBashing;
-    public float bashSpeed;
+    public float maxBashSpeed;
+    public float bashChargeUpSpeed;
+    float timeToReachMaxBashSpeed;
+    float timeToStopBashing;
 
 
     public enum FacingDirection
@@ -65,6 +71,9 @@ public class PlayerController : MonoBehaviour
         timeToReachMaxAcceleration = maxSpeed / speedGainedTime;
         timeToReachStopMoving = maxSpeed / speedLostTime;
 
+        timeToReachMaxBashSpeed = maxBashSpeed / bashGainTime;
+        timeToStopBashing = maxBashSpeed / bashLossTime;
+
         gravity = -2 * maxJumpHeight / (jumpedGainedOverTime * jumpedGainedOverTime);
         initialJumpVelocity = 2 * maxJumpHeight / jumpedGainedOverTime;
     }
@@ -87,36 +96,38 @@ public class PlayerController : MonoBehaviour
             coyoteT += Time.deltaTime;
         }
 
-        //if(isChargingBash)
-        //{
-        //    bashCharge += Time.deltaTime;
-        //}
-        //else
-        //{
-        //    bashCharge -= Time.deltaTime;
-        //}
+        if(isChargingBash)
+        {
+           bashChargeTime += Time.deltaTime * bashChargingModifer;
+        }
+        else
+        {
+           bashChargeTime -= Time.deltaTime * timeToStopBashing;
+        }
 
-        //bashCharge = Mathf.Clamp(bashCharge, -0f, maxBashTime);
+        bashChargeTime = Mathf.Clamp(bashChargeTime, -0f, maxBashTime);
 
-        //if(!isChargingBash && bashCharge > 0f)
-        //{
-        //    isBashing = true;
-        //} else
-        //{
-        //    isBashing = false;
-        //}
+        if(!isChargingBash && bashChargeTime > 0f)
+        {
+           isBashing = true;
+        } else
+        {
+           isBashing = false;
+        }
 
-        //if(isBashing)
-        //{
-        //    if(lastFacedDirection == FacingDirection.right)
-        //    {
-        //        velocity.x += 1.5f * timeToReachMaxAcceleration * Time.deltaTime; ;
-        //    }
-        //    else
-        //    {
-        //        velocity.x += -1 * timeToReachMaxAcceleration * Time.deltaTime; ;
-        //    }
-        //}
+        if(isBashing)
+        {
+           if(lastFacedDirection == FacingDirection.right)
+           {
+               velocity.x += 1 * timeToReachMaxBashSpeed * Time.deltaTime;
+           }
+           else
+           {
+               velocity.x += -1 * timeToReachMaxBashSpeed * Time.deltaTime; ;
+           }
+
+            velocity.x = Mathf.Clamp(velocity.x, -maxBashSpeed, maxBashSpeed);
+        }
 
 
     }
@@ -272,6 +283,12 @@ public class PlayerController : MonoBehaviour
         {
             Debug.Log("Charging Bash");
             isChargingBash = true;
+        }
+
+        else if (context.canceled)
+        {
+            Debug.Log("Charging Bash");
+            isChargingBash = false;
         }
     }
 }

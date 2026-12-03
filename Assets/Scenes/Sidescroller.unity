@@ -1727,9 +1727,13 @@ MonoBehaviour:
   dashForce: 15
   maxDashTime: 0.1
   dashTime: 0
-  bashCharge: 0
+  bashChargeTime: 0
+  bashChargingModifer: 2
+  bashGainTime: 1
+  bashLossTime: 5
   maxBashTime: 5
-  bashSpeed: 0
+  maxBashSpeed: 6
+  bashChargeUpSpeed: 1.25
 --- !u!4 &1433354315
 Transform:
   m_ObjectHideFlags: 0
