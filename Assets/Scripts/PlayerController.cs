@@ -36,18 +36,19 @@ public class PlayerController : MonoBehaviour
     bool canDash;
 
     [Header("Bash")]
-    //bool isChargingBash = false;
-    public float bashChargeTime;
     public float bashChargingModifer;
+    [HideInInspector] public float bashChargeTime;
     public float bashGainTime;
     public float bashLossTime;
     bool isChargingBash = false;
     public float maxBashTime;
-    bool isBashing;
+    [HideInInspector] public bool isBashing;
     public float maxBashSpeed;
     public float bashChargeUpSpeed;
     float timeToReachMaxBashSpeed;
     float timeToStopBashing;
+    public float distanceFromShoulder;
+    public float bounceBackX;
 
 
     public enum FacingDirection
@@ -96,6 +97,12 @@ public class PlayerController : MonoBehaviour
             coyoteT += Time.deltaTime;
         }
 
+        BashFunctionality();
+    }
+
+    private void BashFunctionality()
+    {
+        Debug.DrawLine(transform.position, transform.position + -Vector3.right * distanceFromShoulder, Color.red);
         if(isChargingBash)
         {
            bashChargeTime += Time.deltaTime * bashChargingModifer;
@@ -129,7 +136,24 @@ public class PlayerController : MonoBehaviour
             velocity.x = Mathf.Clamp(velocity.x, -maxBashSpeed, maxBashSpeed);
         }
 
+        if(isBashing)
+        {
+            if(Physics2D.Raycast(transform.position, Vector2.right, distanceFromGround, groundLayer) || Physics2D.Raycast(transform.position, -Vector2.right, distanceFromGround, groundLayer) )
+            {
+                wasJumpTriggered = true;
+                coyoteT = maxCoyoteTime;
 
+                if(lastFacedDirection == FacingDirection.left)
+                {
+                    velocity.x = maxSpeed;
+                }
+                else
+                {
+                    velocity.x = -maxSpeed;
+                }
+                bashChargeTime = 0f;
+            }
+        }
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -243,7 +267,7 @@ public class PlayerController : MonoBehaviour
     public void OnMove(InputAction.CallbackContext context)
     {
         //See InputAction Map for controls. Works with controllers 
-        if(context.performed && !isChargingBash)
+        if(context.performed && !isChargingBash && !isBashing)
         {
             playerInput = context.ReadValue<Vector2>();
         }
@@ -268,7 +292,7 @@ public class PlayerController : MonoBehaviour
     public void OnDash(InputAction.CallbackContext context)
     {
         //See InputAction Map for controls. Works with controllers 
-        if (context.performed && canDash)
+        if (context.performed && canDash && !isBashing && !isChargingBash)
         {
             Debug.Log("Dashing is True!");
             isDashing = true;
@@ -283,6 +307,7 @@ public class PlayerController : MonoBehaviour
         {
             Debug.Log("Charging Bash");
             isChargingBash = true;
+            playerInput = Vector2.zero;
         }
 
         else if (context.canceled)
