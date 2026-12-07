@@ -1,5 +1,6 @@
 using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem; 
 
 public class PlayerController : MonoBehaviour
@@ -42,6 +43,8 @@ public class PlayerController : MonoBehaviour
     public float bashLossTime;
     bool isChargingBash = false;
     public float maxBashTime;
+    public LayerMask bounceBackLayers;
+
     [HideInInspector] public bool isBashing;
     public float maxBashSpeed;
     public float bashChargeUpSpeed;
@@ -50,18 +53,25 @@ public class PlayerController : MonoBehaviour
     public float distanceFromShoulder;
     public float bounceBackX;
 
+    [Header("Climbing")]
+    public float climbReachDistance;
+    bool canClimb;
+
 
     public enum FacingDirection
     {
         left, right
     }
 
-    public enum MoveState
+    public enum VisualState
     {
         idle, move, walk, jump
     }
 
-    private MoveState currentMoveState = MoveState.idle;
+    public UnityEvent<VisualState> onVisualStateChange;
+
+
+    private VisualState currentVisualState = VisualState.idle;
 
     private bool isDashing;
 
@@ -138,7 +148,7 @@ public class PlayerController : MonoBehaviour
 
         if(isBashing)
         {
-            if(Physics2D.Raycast(transform.position, Vector2.right, distanceFromGround, groundLayer) || Physics2D.Raycast(transform.position, -Vector2.right, distanceFromGround, groundLayer) )
+            if(Physics2D.Raycast(transform.position, Vector2.right, distanceFromGround, bounceBackLayers) || Physics2D.Raycast(transform.position, -Vector2.right, distanceFromGround, bounceBackLayers) )
             {
                 wasJumpTriggered = true;
                 coyoteT = maxCoyoteTime;
@@ -190,7 +200,62 @@ public class PlayerController : MonoBehaviour
 
         //Move the player rigid body
         playerRb.linearVelocity = velocity;
+
+        StateUpdate();
     }
+
+    private void StateUpdate()
+    {
+        bool isWalking = IsWalking();
+        bool isGrounded = IsGrounded();
+
+        switch (currentVisualState)
+        {
+            case VisualState.idle:
+                //Do stuff because the character is idle
+
+                if (isWalking) //
+                {
+                    currentVisualState = VisualState.walk;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                if (!isGrounded)
+                {
+                    currentVisualState = VisualState.jump;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                break;
+            case VisualState.walk:
+                if (!isWalking) //
+                {
+                    currentVisualState = VisualState.idle;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                if (!isGrounded)
+                {
+                    currentVisualState = VisualState.jump;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                break;
+            case VisualState.jump:
+
+                if (isGrounded)
+                {
+                    if (isWalking) //
+                    {
+                        currentVisualState = VisualState.walk;
+                        onVisualStateChange.Invoke(currentVisualState);
+                    }
+                    else
+                    {
+                        currentVisualState = VisualState.idle;
+                        onVisualStateChange.Invoke(currentVisualState);
+                    }
+                }
+
+                break;
+            }
+        }
 
     private Vector2 walkUpdate(Vector2 playerInput, Vector2 currentVelocity)
     {
@@ -314,6 +379,20 @@ public class PlayerController : MonoBehaviour
         {
             Debug.Log("Charging Bash");
             isChargingBash = false;
+        }
+    }
+
+    public void OnClimb(InputAction.CallbackContext context)
+    {
+        //See InputAction Map for controls. Works with controllers 
+        if (context.performed)
+        {
+            Debug.Log("Is climbing");
+        }
+
+        else if (context.canceled)
+        {
+            Debug.Log("No Longer Climbing");
         }
     }
 }

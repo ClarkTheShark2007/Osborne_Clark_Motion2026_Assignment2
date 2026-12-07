@@ -223,7 +223,7 @@ GameObject:
   - component: {fileID: 785395810}
   - component: {fileID: 785395812}
   - component: {fileID: 785395813}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Square
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1840,7 +1840,7 @@ GameObject:
   - component: {fileID: 1229985884}
   - component: {fileID: 1229985883}
   - component: {fileID: 1229985882}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Square (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2088,14 +2088,14 @@ MonoBehaviour:
   speedLostTime: 0.7
   groundLayer:
     serializedVersion: 2
-    m_Bits: 64
+    m_Bits: 192
   distanceFromGround: 0.7
   jumpVelocity: {x: 0, y: 0}
   maxJumpHeight: 3
   jumpedGainedOverTime: 0.7
   maxGravity: -4
   initialJumpVelocity: 0
-  maxCoyoteTime: 2
+  maxCoyoteTime: 10
   dashForce: 15
   maxDashTime: 0.1
   dashTime: 0
@@ -2104,11 +2104,30 @@ MonoBehaviour:
   bashGainTime: 1
   bashLossTime: 5
   maxBashTime: 5
+  bounceBackLayers:
+    serializedVersion: 2
+    m_Bits: 64
   isBashing: 0
   maxBashSpeed: 8
   bashChargeUpSpeed: 1.25
   distanceFromShoulder: 0.7
   bounceBackX: 4
+  climbReachDistance: 0
+  onVisualStateChange:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1433354316}
+        m_TargetAssemblyTypeName: PlayerVisuals, Assembly-CSharp
+        m_MethodName: changeAnimation
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!4 &1433354315
 Transform:
   m_ObjectHideFlags: 0
@@ -2245,7 +2264,19 @@ MonoBehaviour:
     m_ActionId: 852140f2-7766-474d-8707-702459ba45f3
     m_ActionName: 'Player/Interact[/Keyboard/e]'
   - m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1433354314}
+        m_TargetAssemblyTypeName: PlayerController, Assembly-CSharp
+        m_MethodName: OnClimb
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
     m_ActionId: 27c5f898-bc57-4ee1-8800-db469aca5fe3
     m_ActionName: 'Player/Crouch[/Keyboard/c]'
   - m_PersistentCalls:
