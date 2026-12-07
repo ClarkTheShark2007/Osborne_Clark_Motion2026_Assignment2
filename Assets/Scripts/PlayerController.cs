@@ -166,6 +166,14 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    void climbFunctionality()
+    {
+        if (Physics2D.Raycast(transform.position, Vector2.right, distanceFromGround, bounceBackLayers) || Physics2D.Raycast(transform.position, -Vector2.right, distanceFromGround, bounceBackLayers))
+        {
+
+        }
+    }
+
     private void MovementUpdate(Vector2 playerInput)
     {
         velocity.y = playerRb.linearVelocity.y;
@@ -385,7 +393,7 @@ public class PlayerController : MonoBehaviour
     public void OnClimb(InputAction.CallbackContext context)
     {
         //See InputAction Map for controls. Works with controllers 
-        if (context.performed)
+        if (context.performed && canClimb)
         {
             Debug.Log("Is climbing");
         }
