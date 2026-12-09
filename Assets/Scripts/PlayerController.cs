@@ -37,6 +37,7 @@ public class PlayerController : MonoBehaviour
     public float maxDashTime;
     public float dashTime;
     bool canDash;
+    private bool isDashing;
 
     [Header("Bash")]
     public float bashChargingModifer;
@@ -71,6 +72,18 @@ public class PlayerController : MonoBehaviour
     public float staminaRegain;
     public Slider staminaSlider;
 
+    [Header("Gun")]
+    public Transform pivotObject;
+    public float circleRadius;
+    public GunController gunController;
+    public bool bulletShot;
+    public float bulletForceTime;
+    public float maxBulletForceTime;
+    public float bulletForce;
+    Transform pivotRotation;
+    Vector2 mousePos;
+    Vector2 mouseDirection;
+
     public enum FacingDirection
     {
         left, right
@@ -90,8 +103,6 @@ public class PlayerController : MonoBehaviour
     }
     private ClimbingState currentClimbingState = ClimbingState.none;
 
-    private bool isDashing;
-
     // Start is called before the first frame update
     void Start()
     {
@@ -108,6 +119,9 @@ public class PlayerController : MonoBehaviour
 
         gravity = -2 * maxJumpHeight / (jumpedGainedOverTime * jumpedGainedOverTime);
         initialJumpVelocity = 2 * maxJumpHeight / jumpedGainedOverTime;
+
+        pivotRotation = pivotObject.transform;
+        transform.parent = pivotRotation;
     }
 
     // Update is called once per frame
@@ -228,7 +242,7 @@ public class PlayerController : MonoBehaviour
     {
         velocity.y = playerRb.linearVelocity.y;
 
-        if(!isDashing && currentClimbingState == ClimbingState.none)
+        if(!isDashing && !bulletShot && currentClimbingState == ClimbingState.none)
         {
             velocity = walkUpdate(playerInput, velocity);
         }
@@ -236,7 +250,7 @@ public class PlayerController : MonoBehaviour
         {
             velocity = climbUpdate(playerInput, velocity);
         }
-        else
+        else if(isDashing)
         {
             if(lastFacedDirection == FacingDirection.left)
             {
@@ -253,6 +267,18 @@ public class PlayerController : MonoBehaviour
             {
                 dashTime = 0f;
                 isDashing = false;
+            }
+        }
+        else if(bulletShot)
+        {
+            velocity = -mouseDirection.normalized * bulletForce;
+
+            bulletForceTime += Time.deltaTime;
+
+            if(bulletForceTime >= maxBulletForceTime)
+            {
+                bulletForceTime = 0f;
+                bulletShot = false;
             }
         }
 
@@ -420,8 +446,6 @@ public class PlayerController : MonoBehaviour
         return velocity;
     }
 
-
-
     public bool IsWalking()
     {
         //Animator bool to see if the player is Walking
@@ -543,5 +567,25 @@ public class PlayerController : MonoBehaviour
             }
         }
         //See InputAction Map for controls. Works with controllers 
+    }
+
+    public void OnAim(InputAction.CallbackContext context)
+    {
+        if(context.performed == true)
+        {
+            //isAimingWithMouse = true;
+            mousePos = Camera.main.ScreenToWorldPoint(context.ReadValue<Vector2>());
+            mouseDirection = mousePos - (Vector2)transform.position;
+            pivotObject.up = mouseDirection;
+        }
+    }
+
+    public void OnShoot(InputAction.CallbackContext context)
+    {
+        if (context.performed == true)
+        {
+            bulletShot = true;
+            gunController.Shoot(mouseDirection);
+        }
     }
 }
