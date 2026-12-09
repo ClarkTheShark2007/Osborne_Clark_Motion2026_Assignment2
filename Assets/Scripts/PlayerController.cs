@@ -1,7 +1,9 @@
+using NUnit.Framework;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.InputSystem; 
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class PlayerController : MonoBehaviour
 {
@@ -25,10 +27,10 @@ public class PlayerController : MonoBehaviour
     public float jumpedGainedOverTime;
     float gravity;
     public float maxGravity; 
-    public float initialJumpVelocity;
+    float initialJumpVelocity;
     bool wasJumpTriggered;
     public float maxCoyoteTime;
-    float coyoteT;
+    public float coyoteT;
 
     [Header("Dash")]
     public float dashForce;
@@ -55,8 +57,19 @@ public class PlayerController : MonoBehaviour
 
     [Header("Climbing")]
     public float climbReachDistance;
-    bool canClimb;
-
+    bool canClimbY;
+    bool canClimbX;
+    float timeToStopClimb;
+    float timeToReachMaxClimbSpeed;
+    public float maxClimbSpeed;
+    public float climbGainTime;
+    public float climbLossTime;
+    public LayerMask climableLayers;
+    public float maxStamina;
+    float currentStamina;
+    public float staminaUssage;
+    public float staminaRegain;
+    public Slider staminaSlider;
 
     public enum FacingDirection
     {
@@ -69,9 +82,13 @@ public class PlayerController : MonoBehaviour
     }
 
     public UnityEvent<VisualState> onVisualStateChange;
-
-
     private VisualState currentVisualState = VisualState.idle;
+
+    public enum ClimbingState
+    {
+        none, wallClimb, ceilingClimb
+    }
+    private ClimbingState currentClimbingState = ClimbingState.none;
 
     private bool isDashing;
 
@@ -84,6 +101,10 @@ public class PlayerController : MonoBehaviour
 
         timeToReachMaxBashSpeed = maxBashSpeed / bashGainTime;
         timeToStopBashing = maxBashSpeed / bashLossTime;
+
+        timeToReachMaxClimbSpeed = maxClimbSpeed / climbGainTime;
+        timeToStopClimb = maxClimbSpeed / climbLossTime;
+        staminaSlider.maxValue = maxStamina;
 
         gravity = -2 * maxJumpHeight / (jumpedGainedOverTime * jumpedGainedOverTime);
         initialJumpVelocity = 2 * maxJumpHeight / jumpedGainedOverTime;
@@ -108,6 +129,15 @@ public class PlayerController : MonoBehaviour
         }
 
         BashFunctionality();
+        climbFunctionality();
+
+        staminaSlider.value = currentStamina;
+        if(IsGrounded())
+        {
+            currentStamina += staminaRegain * Time.deltaTime;
+        }
+
+        currentStamina = Mathf.Clamp(currentStamina, 0, maxStamina);
     }
 
     private void BashFunctionality()
@@ -168,9 +198,29 @@ public class PlayerController : MonoBehaviour
 
     void climbFunctionality()
     {
-        if (Physics2D.Raycast(transform.position, Vector2.right, distanceFromGround, bounceBackLayers) || Physics2D.Raycast(transform.position, -Vector2.right, distanceFromGround, bounceBackLayers))
+        if (Physics2D.Raycast(transform.position, Vector2.right, distanceFromGround, climableLayers) || Physics2D.Raycast(transform.position, -Vector2.right, distanceFromGround, climableLayers))
         {
+            canClimbY = true;
+        }
+        else if(Physics2D.Raycast(transform.position, Vector2.up, distanceFromGround, climableLayers))
+        {
+            canClimbX = true;
+        }
+        else
+        {
+            canClimbX = false;
+            canClimbY = false;
+            currentClimbingState = ClimbingState.none;
+        }
 
+        if(currentClimbingState == ClimbingState.ceilingClimb || currentClimbingState == ClimbingState.wallClimb)
+        {
+            currentStamina -= staminaUssage * Time.deltaTime;
+            if(currentStamina <= 0)
+            {
+                currentStamina = 0;
+                currentClimbingState = ClimbingState.none;
+            }
         }
     }
 
@@ -178,22 +228,22 @@ public class PlayerController : MonoBehaviour
     {
         velocity.y = playerRb.linearVelocity.y;
 
-        if(!isDashing)
+        if(!isDashing && currentClimbingState == ClimbingState.none)
         {
             velocity = walkUpdate(playerInput, velocity);
+        }
+        else if(currentClimbingState == ClimbingState.wallClimb || currentClimbingState == ClimbingState.ceilingClimb)
+        {
+            velocity = climbUpdate(playerInput, velocity);
         }
         else
         {
             if(lastFacedDirection == FacingDirection.left)
             {
-                //playerRb.AddForce(new Vector2(-dashForce, 0f), ForceMode2D.Impulse);
-                //playerRb.linearVelocityX = -dashForce;
                 velocity.x = -dashForce;
             }
             else
             {
-                //playerRb.linearVelocityX = -dashForce;
-                //playerRb.AddForce(new Vector2(dashForce, 0f), ForceMode2D.Impulse);
                 velocity.x = dashForce;
             }
 
@@ -270,7 +320,6 @@ public class PlayerController : MonoBehaviour
         //Acceleration
         velocity.x += playerInput.normalized.x * timeToReachMaxAcceleration * Time.deltaTime;
 
-
         //Max Speed Capp
         if (!isBashing)
         {
@@ -305,6 +354,72 @@ public class PlayerController : MonoBehaviour
 
         return velocity;
     }
+
+    private Vector2 climbUpdate(Vector2 playerInput, Vector2 currentVelocity)
+    {
+        coyoteT = 0f;
+
+        //Acceleration
+        if(currentClimbingState == ClimbingState.wallClimb)
+        {
+            velocity.y += playerInput.normalized.y * timeToReachMaxClimbSpeed * Time.deltaTime;
+            velocity.x = 0f;
+        }
+        else if(currentClimbingState == ClimbingState.ceilingClimb)
+        {
+            velocity.x += playerInput.normalized.x * timeToReachMaxClimbSpeed * Time.deltaTime;
+            velocity.y = 0f;
+        }
+
+        //Max Speed Capp
+        if (currentClimbingState == ClimbingState.ceilingClimb)
+        {
+            velocity.x = Mathf.Clamp(velocity.x, -maxClimbSpeed, maxClimbSpeed);
+        }
+        else if (currentClimbingState == ClimbingState.wallClimb)
+        {
+            velocity.y = Mathf.Clamp(velocity.y, -maxClimbSpeed, maxClimbSpeed);
+        }
+
+        //Decerlerate
+        if (playerInput == Vector2.zero && !isBashing)
+        {
+            if(currentClimbingState == ClimbingState.ceilingClimb)
+            {
+                velocity.x -= velocity.normalized.x * timeToStopClimb * Time.deltaTime;
+                if (velocity.x < 0.1f && velocity.x > -0.1f)
+                {
+                    velocity.x = 0f;
+                }
+            }
+            else
+            {
+                velocity.y -= velocity.normalized.y * timeToStopClimb * Time.deltaTime;
+                if (velocity.y < 0.1f && velocity.y > -0.1f)
+                {
+                    velocity.y = 0f;
+                }
+            }
+        }
+
+        if (wasJumpTriggered && currentClimbingState == ClimbingState.wallClimb)
+        {
+            velocity.y = initialJumpVelocity;
+            wasJumpTriggered = false;
+            if(lastFacedDirection == FacingDirection.left)
+            {
+                velocity.x = maxSpeed;
+            }
+            else
+            {
+                velocity.x = -maxSpeed;
+            }
+            currentClimbingState = ClimbingState.none;
+        }
+
+        return velocity;
+    }
+
 
 
     public bool IsWalking()
@@ -365,7 +480,7 @@ public class PlayerController : MonoBehaviour
     public void OnDash(InputAction.CallbackContext context)
     {
         //See InputAction Map for controls. Works with controllers 
-        if (context.performed && canDash && !isBashing && !isChargingBash)
+        if (context.performed && canDash && !isBashing && !isChargingBash && currentClimbingState == ClimbingState.none)
         {
             Debug.Log("Dashing is True!");
             isDashing = true;
@@ -376,7 +491,7 @@ public class PlayerController : MonoBehaviour
     public void OnBash(InputAction.CallbackContext context)
     {
         //See InputAction Map for controls. Works with controllers 
-        if (context.performed)
+        if (context.performed && currentClimbingState == ClimbingState.none)
         {
             Debug.Log("Charging Bash");
             isChargingBash = true;
@@ -387,20 +502,46 @@ public class PlayerController : MonoBehaviour
         {
             Debug.Log("Charging Bash");
             isChargingBash = false;
+            playerInput = Vector2.zero;
         }
     }
 
     public void OnClimb(InputAction.CallbackContext context)
     {
-        //See InputAction Map for controls. Works with controllers 
-        if (context.performed && canClimb)
+        if (context.performed)
         {
+            if(canClimbY)
+            {
+                if(lastFacedDirection == FacingDirection.right)
+                {
+                    velocity.x = 0.5f;
+                }
+                else
+                {
+                    velocity.x = -0.5f;
+                }
+                currentClimbingState = ClimbingState.wallClimb;
+                playerInput.x = 0f;
+            }
+            else if(canClimbX)
+            {
+                velocity.y = 0.5f;
+                currentClimbingState = ClimbingState.ceilingClimb;
+                playerInput.y = 0f;
+            }
             Debug.Log("Is climbing");
         }
-
         else if (context.canceled)
         {
-            Debug.Log("No Longer Climbing");
+            if(currentClimbingState == ClimbingState.none)
+            {
+                Debug.Log("No Longer Climbing");
+            }
+            else
+            {
+                currentClimbingState = ClimbingState.none;   
+            }
         }
+        //See InputAction Map for controls. Works with controllers 
     }
 }

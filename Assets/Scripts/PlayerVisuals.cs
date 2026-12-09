@@ -31,7 +31,6 @@ public class PlayerVisuals : MonoBehaviour
 
     public void changeAnimation(PlayerController.VisualState newState) 
     {
-        Debug.Log("" + newState.ToString());
         switch(newState)
         {
             case PlayerController.VisualState.idle:
