@@ -218,12 +218,12 @@ public class PlayerController : MonoBehaviour
 
     void climbFunctionality()
     {
-        //Determines what type climb the player can perform. Shoots a raycast to the left & right of the player.
+        //Determines what type climb the player can perform. Shoots a raycast to the left & right of the player to see if they can wall climb.
         if (Physics2D.Raycast(transform.position, Vector2.right, distanceFromGround, climableLayers) || Physics2D.Raycast(transform.position, -Vector2.right, distanceFromGround, climableLayers))
         {
             canClimbY = true;
         }
-        //Shoots a raycast to the top of the player
+        //Shoots a raycast to the top of the player to see if they can ceiling climb.
         else if(Physics2D.Raycast(transform.position, Vector2.up, distanceFromGround, climableLayers))
         {
             canClimbX = true;
