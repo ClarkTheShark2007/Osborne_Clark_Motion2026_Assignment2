@@ -54,7 +54,6 @@ public class PlayerController : MonoBehaviour
     float timeToReachMaxBashSpeed;
     float timeToStopBashing;
     public float distanceFromShoulder;
-    public float bounceBackX;
 
     [Header("Climbing")]
     public float climbReachDistance;
@@ -77,7 +76,7 @@ public class PlayerController : MonoBehaviour
     public float circleRadius;
     public GunController gunController;
     public bool bulletShot;
-    public float bulletForceTime;
+    float bulletForceTime;
     public float maxBulletForceTime;
     public float bulletForce;
     Transform pivotRotation;
@@ -106,6 +105,8 @@ public class PlayerController : MonoBehaviour
     // Start is called before the first frame update
     void Start()
     {
+        //Varible Calcs (Mostly Acceleration/Deceleration Time) 
+
         playerRb = GetComponent<Rigidbody2D>();
         timeToReachMaxAcceleration = maxSpeed / speedGainedTime;
         timeToReachStopMoving = maxSpeed / speedLostTime;
@@ -123,8 +124,6 @@ public class PlayerController : MonoBehaviour
         pivotRotation = pivotObject.transform;
         transform.parent = pivotRotation;
     }
-
-    // Update is called once per frame
     void FixedUpdate()
     {
         MovementUpdate(playerInput);
@@ -132,6 +131,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        //Coyote Time Functionality / Timer
         if(IsGrounded() && !wasJumpTriggered)
         {
             coyoteT = 0f;
@@ -145,6 +145,7 @@ public class PlayerController : MonoBehaviour
         BashFunctionality();
         climbFunctionality();
 
+        //Stamina Update 
         staminaSlider.value = currentStamina;
         if(IsGrounded())
         {
@@ -157,6 +158,8 @@ public class PlayerController : MonoBehaviour
     private void BashFunctionality()
     {
         Debug.DrawLine(transform.position, transform.position + -Vector3.right * distanceFromShoulder, Color.red);
+
+        //Input Hold determined by OnBash
         if(isChargingBash)
         {
            bashChargeTime += Time.deltaTime * bashChargingModifer;
@@ -168,6 +171,7 @@ public class PlayerController : MonoBehaviour
 
         bashChargeTime = Mathf.Clamp(bashChargeTime, -0f, maxBashTime);
 
+        //Determines if player should be Bashing
         if(!isChargingBash && bashChargeTime > 0f)
         {
            isBashing = true;
@@ -176,6 +180,7 @@ public class PlayerController : MonoBehaviour
            isBashing = false;
         }
 
+        //Bash Movement
         if(isBashing)
         {
            if(lastFacedDirection == FacingDirection.right)
@@ -190,6 +195,7 @@ public class PlayerController : MonoBehaviour
             velocity.x = Mathf.Clamp(velocity.x, -maxBashSpeed, maxBashSpeed);
         }
 
+        //Bash Wall Collision Detection / Bounce. Shoots a raycast from both the Left & Right of the player
         if(isBashing)
         {
             if(Physics2D.Raycast(transform.position, Vector2.right, distanceFromGround, bounceBackLayers) || Physics2D.Raycast(transform.position, -Vector2.right, distanceFromGround, bounceBackLayers) )
@@ -212,10 +218,12 @@ public class PlayerController : MonoBehaviour
 
     void climbFunctionality()
     {
+        //Determines what type climb the player can perform. Shoots a raycast to the left & right of the player.
         if (Physics2D.Raycast(transform.position, Vector2.right, distanceFromGround, climableLayers) || Physics2D.Raycast(transform.position, -Vector2.right, distanceFromGround, climableLayers))
         {
             canClimbY = true;
         }
+        //Shoots a raycast to the top of the player
         else if(Physics2D.Raycast(transform.position, Vector2.up, distanceFromGround, climableLayers))
         {
             canClimbX = true;
@@ -227,6 +235,7 @@ public class PlayerController : MonoBehaviour
             currentClimbingState = ClimbingState.none;
         }
 
+        //Stamina Ussage while Climbing
         if(currentClimbingState == ClimbingState.ceilingClimb || currentClimbingState == ClimbingState.wallClimb)
         {
             currentStamina -= staminaUssage * Time.deltaTime;
@@ -242,16 +251,20 @@ public class PlayerController : MonoBehaviour
     {
         velocity.y = playerRb.linearVelocity.y;
 
+        //State Machine of what movement type the player should be in
         if(!isDashing && !bulletShot && currentClimbingState == ClimbingState.none)
         {
+            //Reqular Movement
             velocity = walkUpdate(playerInput, velocity);
         }
         else if(currentClimbingState == ClimbingState.wallClimb || currentClimbingState == ClimbingState.ceilingClimb)
         {
+            //Climbing Movement 
             velocity = climbUpdate(playerInput, velocity);
         }
         else if(isDashing)
         {
+            //Dash Movement 
             if(lastFacedDirection == FacingDirection.left)
             {
                 velocity.x = -dashForce;
@@ -271,6 +284,7 @@ public class PlayerController : MonoBehaviour
         }
         else if(bulletShot)
         {
+            //Bullet Force Movement
             velocity = -mouseDirection.normalized * bulletForce;
 
             bulletForceTime += Time.deltaTime;
@@ -296,9 +310,7 @@ public class PlayerController : MonoBehaviour
         switch (currentVisualState)
         {
             case VisualState.idle:
-                //Do stuff because the character is idle
-
-                if (isWalking) //
+                if (isWalking) 
                 {
                     currentVisualState = VisualState.walk;
                     onVisualStateChange.Invoke(currentVisualState);
@@ -310,7 +322,7 @@ public class PlayerController : MonoBehaviour
                 }
                 break;
             case VisualState.walk:
-                if (!isWalking) //
+                if (!isWalking)
                 {
                     currentVisualState = VisualState.idle;
                     onVisualStateChange.Invoke(currentVisualState);
@@ -325,7 +337,7 @@ public class PlayerController : MonoBehaviour
 
                 if (isGrounded)
                 {
-                    if (isWalking) //
+                    if (isWalking)
                     {
                         currentVisualState = VisualState.walk;
                         onVisualStateChange.Invoke(currentVisualState);
@@ -336,7 +348,6 @@ public class PlayerController : MonoBehaviour
                         onVisualStateChange.Invoke(currentVisualState);
                     }
                 }
-
                 break;
             }
         }
@@ -427,7 +438,8 @@ public class PlayerController : MonoBehaviour
                 }
             }
         }
-
+        
+        //Wall Jumps for Ceiling Climb Only
         if (wasJumpTriggered && currentClimbingState == ClimbingState.wallClimb)
         {
             velocity.y = initialJumpVelocity;
@@ -478,7 +490,7 @@ public class PlayerController : MonoBehaviour
 
     public void OnMove(InputAction.CallbackContext context)
     {
-        //See InputAction Map for controls. Works with controllers 
+        //See InputAction Map for controls. Cannot be performed while charging bash or bashing
         if(context.performed && !isChargingBash && !isBashing)
         {
             playerInput = context.ReadValue<Vector2>();
@@ -492,7 +504,7 @@ public class PlayerController : MonoBehaviour
 
     public void OnJump(InputAction.CallbackContext context)
     {
-        //See InputAction Map for controls. Works with controllers 
+        //See InputAction Map for controls. Cannot be performed while dashing.
         if (context.performed && coyoteT < maxCoyoteTime && !isDashing)
         {
             Debug.Log("Jumping");
@@ -503,7 +515,7 @@ public class PlayerController : MonoBehaviour
 
     public void OnDash(InputAction.CallbackContext context)
     {
-        //See InputAction Map for controls. Works with controllers 
+        //See InputAction Map for controls. Cannot be performed while bashing, charging the bash or climbing.
         if (context.performed && canDash && !isBashing && !isChargingBash && currentClimbingState == ClimbingState.none)
         {
             Debug.Log("Dashing is True!");
@@ -514,7 +526,7 @@ public class PlayerController : MonoBehaviour
 
     public void OnBash(InputAction.CallbackContext context)
     {
-        //See InputAction Map for controls. Works with controllers 
+        //See InputAction Map for controls. Cannot be performed while climbing. Activates bash after the input is let go
         if (context.performed && currentClimbingState == ClimbingState.none)
         {
             Debug.Log("Charging Bash");
@@ -532,6 +544,8 @@ public class PlayerController : MonoBehaviour
 
     public void OnClimb(InputAction.CallbackContext context)
     {
+        //See InputAction Map for controls
+        //Checks to see if the player is able to climb on the ceiling or wall
         if (context.performed)
         {
             if(canClimbY)
@@ -557,23 +571,15 @@ public class PlayerController : MonoBehaviour
         }
         else if (context.canceled)
         {
-            if(currentClimbingState == ClimbingState.none)
-            {
-                Debug.Log("No Longer Climbing");
-            }
-            else
-            {
-                currentClimbingState = ClimbingState.none;   
-            }
+            currentClimbingState = ClimbingState.none;
         }
-        //See InputAction Map for controls. Works with controllers 
     }
 
     public void OnAim(InputAction.CallbackContext context)
     {
+        //Only works with mouse input. Update the pivot rotation
         if(context.performed == true)
         {
-            //isAimingWithMouse = true;
             mousePos = Camera.main.ScreenToWorldPoint(context.ReadValue<Vector2>());
             mouseDirection = mousePos - (Vector2)transform.position;
             pivotObject.up = mouseDirection;
@@ -582,6 +588,7 @@ public class PlayerController : MonoBehaviour
 
     public void OnShoot(InputAction.CallbackContext context)
     {
+        //See InputAction Map for controls
         if (context.performed == true)
         {
             bulletShot = true;

@@ -4,12 +4,13 @@ using System.Collections;
 public class GunController : MonoBehaviour
 {
     public GameObject primaryShotPrefab;
-    float gunCooldown = 0.5f;
+    public float gunCooldown;
     public float bulletForce;
     bool canShoot = true;
 
     public void Shoot(Vector2 mouseDirection)
     {
+        //Called from OnShoot in PlayerController. Instantiates a Prefab based on the current mouse direction and starts a cooldown.
         if (canShoot)
         {
             GameObject bulletGB = Instantiate(primaryShotPrefab, transform.position, transform.rotation);
