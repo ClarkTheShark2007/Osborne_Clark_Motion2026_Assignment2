@@ -256,6 +256,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   primaryShotPrefab: {fileID: 8214065686384112071, guid: 4d772bae5aa5aac4785c5599673e5b32, type: 3}
+  gunCooldown: 0
   bulletForce: 25
 --- !u!1 &519420028
 GameObject:
@@ -441,7 +442,7 @@ GameObject:
   - component: {fileID: 785395812}
   - component: {fileID: 785395813}
   m_Layer: 7
-  m_Name: Square
+  m_Name: DestorybleObject
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2058,7 +2059,7 @@ GameObject:
   - component: {fileID: 1229985883}
   - component: {fileID: 1229985882}
   m_Layer: 7
-  m_Name: Square (1)
+  m_Name: DestorybleObject
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2430,7 +2431,6 @@ MonoBehaviour:
   maxBashSpeed: 8
   bashChargeUpSpeed: 1.25
   distanceFromShoulder: 0.7
-  bounceBackX: 4
   climbReachDistance: 0.7
   maxClimbSpeed: 2
   climbGainTime: 0.3
@@ -2446,7 +2446,6 @@ MonoBehaviour:
   circleRadius: 1
   gunController: {fileID: 393994134}
   bulletShot: 0
-  bulletForceTime: 0
   maxBulletForceTime: 0.15
   bulletForce: 10
   onVisualStateChange:
